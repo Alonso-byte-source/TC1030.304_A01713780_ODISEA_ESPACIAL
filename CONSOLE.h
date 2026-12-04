@@ -21,8 +21,11 @@
 /**
  * gotoxy posiciona el cursor en una coordenada específica.
  *
- * @param x coordenada horizontal.
- * @param y coordenada vertical.
+ * Versión para Windows: utiliza la API de la consola.
+ *
+ * @param int x: coordenada horizontal
+ * @param int y: coordenada vertical
+ * @return
  */
 inline void gotoxy(int x, int y){
     HANDLE hCon = GetStdHandle(STD_OUTPUT_HANDLE);
@@ -34,6 +37,11 @@ inline void gotoxy(int x, int y){
 
 /**
  * OcultarCursor oculta el cursor de la consola.
+ *
+ * Versión para Windows.
+ *
+ * @param
+ * @return
  */
 inline void OcultarCursor(){
     HANDLE hCon = GetStdHandle(STD_OUTPUT_HANDLE);
@@ -44,7 +52,12 @@ inline void OcultarCursor(){
 }
 
 /**
- * MostrarCursor vuelve a mostrar el cursor (para menús y captura de texto).
+ * MostrarCursor vuelve a mostrar el cursor.
+ *
+ * Versión para Windows. Se usa en los menús y en la captura de texto.
+ *
+ * @param
+ * @return
  */
 inline void MostrarCursor(){
     HANDLE hCon = GetStdHandle(STD_OUTPUT_HANDLE);
@@ -55,7 +68,12 @@ inline void MostrarCursor(){
 }
 
 /**
- * SleepMs pausa la ejecución durante los milisegundos indicados.
+ * SleepMs pausa la ejecución.
+ *
+ * Versión para Windows. Detiene el programa durante el tiempo indicado.
+ *
+ * @param int ms: milisegundos que dura la pausa
+ * @return
  */
 inline void SleepMs(int ms){
     Sleep(ms);
@@ -69,15 +87,40 @@ inline void SleepMs(int ms){
 
 // Las secuencias ANSI empiezan en (1,1), por eso se suma 1 para que
 // las coordenadas coincidan con las de Windows (que empiezan en 0,0).
+/**
+ * gotoxy posiciona el cursor en una coordenada específica.
+ *
+ * Versión para Linux/Mac: utiliza una secuencia ANSI.
+ *
+ * @param int x: coordenada horizontal
+ * @param int y: coordenada vertical
+ * @return
+ */
 inline void gotoxy(int x, int y){
     printf("\033[%d;%dH", y + 1, x + 1);
 }
 
+/**
+ * OcultarCursor oculta el cursor de la consola.
+ *
+ * Versión para Linux/Mac.
+ *
+ * @param
+ * @return
+ */
 inline void OcultarCursor(){
     printf("\033[?25l");
     fflush(stdout);
 }
 
+/**
+ * MostrarCursor vuelve a mostrar el cursor.
+ *
+ * Versión para Linux/Mac. Se usa en los menús y en la captura de texto.
+ *
+ * @param
+ * @return
+ */
 inline void MostrarCursor(){
     printf("\033[?25h");
     fflush(stdout);
@@ -85,6 +128,14 @@ inline void MostrarCursor(){
 
 // fflush es necesario porque en Linux stdout está en buffer y,
 // sin él, el juego no se dibujaría hasta imprimir un salto de línea.
+/**
+ * SleepMs pausa la ejecución.
+ *
+ * Versión para Linux/Mac. Detiene el programa durante el tiempo indicado.
+ *
+ * @param int ms: milisegundos que dura la pausa
+ * @return
+ */
 inline void SleepMs(int ms){
     fflush(stdout);
     usleep(ms * 1000);
@@ -93,7 +144,11 @@ inline void SleepMs(int ms){
 /**
  * getch lee una tecla sin necesidad de presionar Enter.
  *
- * @return código ASCII de la tecla capturada.
+ * Desactiva temporalmente el modo canónico y el eco de la terminal
+ * para capturar una sola tecla.
+ *
+ * @param
+ * @return int código ASCII de la tecla capturada
  */
 inline int getch(){
     struct termios oldt, newt;
@@ -111,9 +166,12 @@ inline int getch(){
 }
 
 /**
- * kbhit verifica si hay una tecla disponible sin detener el programa.
+ * kbhit verifica si hay una tecla disponible.
  *
- * @return 1 si hay una tecla disponible, 0 en caso contrario.
+ * Revisa la entrada del teclado sin detener el programa.
+ *
+ * @param
+ * @return int 1 si hay una tecla disponible, 0 en caso contrario
  */
 inline int kbhit(){
     struct termios oldt, newt;
@@ -145,6 +203,11 @@ inline int kbhit(){
 
 /**
  * limpiarPantalla borra todo el contenido de la consola.
+ *
+ * Ejecuta el comando del sistema correspondiente (cls o clear).
+ *
+ * @param
+ * @return
  */
 inline void limpiarPantalla(){
 #ifdef _WIN32
@@ -155,8 +218,13 @@ inline void limpiarPantalla(){
 }
 
 /**
- * vaciarTeclado descarta las teclas pendientes (por ejemplo las que se
- * presionaron durante el juego) antes de pedir texto al usuario.
+ * vaciarTeclado descarta las teclas pendientes.
+ *
+ * Elimina, por ejemplo, las teclas que se presionaron durante el juego
+ * antes de pedir texto al usuario.
+ *
+ * @param
+ * @return
  */
 inline void vaciarTeclado(){
     while(kbhit()) getch();
@@ -164,6 +232,11 @@ inline void vaciarTeclado(){
 
 /**
  * pintarLimites dibuja el área de juego.
+ *
+ * Imprime los bordes horizontales y verticales de la pantalla de juego.
+ *
+ * @param
+ * @return
  */
 inline void pintarLimites(){
     for(int i = 2; i < 78; i++){

@@ -5,8 +5,7 @@
  *
  * Menú principal: Jugar / Ver ranking / Salir.
  * Al terminar una partida se pide el nombre y se guarda en ranking.csv.
- * En "Ver ranking" se puede ordenar por distintos atributos, elegir el
- * algoritmo de ordenamiento y filtrar los datos.
+ * En "Ver ranking" se puede ordenar por distintos atributos y filtrar los datos.
  */
 
 #include <iostream>
@@ -20,7 +19,14 @@ using namespace std;
 
 const string ARCHIVO = "ranking.csv";
 
-/** leerLinea muestra un mensaje y lee una línea completa. */
+/**
+ * leerLinea muestra un mensaje y lee una línea completa.
+ *
+ * Si no se puede leer la entrada, regresa un texto vacío.
+ *
+ * @param const string& mensaje: texto que se muestra al usuario
+ * @return string línea capturada
+ */
 string leerLinea(const string& mensaje){
     cout << mensaje;
     string s;
@@ -28,27 +34,49 @@ string leerLinea(const string& mensaje){
     return s;
 }
 
-/** leerEntero lee un número entero; si no es válido regresa -1. */
-int leerEntero(const string& mensaje){
-    string s = leerLinea(mensaje);
-    try{
-        return stoi(s);
-    }
-    catch(...){
-        return -1;
-    }
+/**
+ * leerEntero lee un número entero.
+ *
+ * Muestra un mensaje, lee una línea y la convierte a número.
+ *
+ * @param const string& mensaje: texto que se muestra al usuario
+ * @return int número capturado, o -1 si no es válido
+ */
+int leerEntero(const string &mensaje) {
+	int n;
+
+	if (!aEntero(leerLinea(mensaje), n)) return -1;
+	return n;
 }
 
+/**
+ * pausa detiene el programa.
+ *
+ * Espera a que el usuario presione Enter para continuar.
+ *
+ * @param
+ * @return
+ */
 void pausa(){
     leerLinea("\nPresiona Enter para continuar...");
 }
 
-/** jugarPartida corre el juego y guarda el resultado en el ranking. */
+/**
+ * jugarPartida corre una partida.
+ *
+ * Ejecuta el juego, muestra los resultados y guarda la partida en el
+ * ranking.
+ *
+ * @param RANKING& ranking: ranking donde se guarda el resultado
+ * @return
+ */
 void jugarPartida(RANKING& ranking){
     JUEGO juego;
     // El ranking está ordenado por puntos: el primero es el récord a superar
     string nombreRecord = "";
     int puntosRecord = 0;
+
+    // El ranking está ordenado por puntos: el primero es el récord a superar
     ranking.primero(nombreRecord, puntosRecord);
     juego.setRecord(nombreRecord, puntosRecord);
     juego.iniciar();
@@ -80,7 +108,14 @@ void jugarPartida(RANKING& ranking){
     pausa();
 }
 
-/** pedirCriterio muestra los atributos y regresa el elegido (0 si no es válido). */
+/**
+ * pedirCriterio pide el atributo para ordenar.
+ *
+ * Muestra los atributos disponibles y lee la opción del usuario.
+ *
+ * @param
+ * @return int criterio elegido, o 0 si no es válido
+ */
 int pedirCriterio(){
     cout << "\n  Ordenar por:\n";
     cout << "   1) Puntos (mayor a menor)\n";
@@ -92,22 +127,16 @@ int pedirCriterio(){
     return (c >= 1 && c <= 5) ? c : 0;
 }
 
-/** pedirAlgoritmo muestra los algoritmos y regresa el elegido (0 si no es válido). */
-int pedirAlgoritmo(){
-    cout << "\n  Algoritmo:\n";
-    cout << "   1) Burbuja\n";
-    cout << "   2) Insercion\n";
-    cout << "   3) Merge sort\n";
-    int a = leerEntero("  Opcion: ");
-    return (a >= 1 && a <= 3) ? a : 0;
-}
-
 const char* NOMBRES_CRITERIO[] = {"", "puntos", "nombre", "asteroides", "enemigos", "duracion"};
-const char* NOMBRES_ALGORITMO[] = {"", "burbuja", "insercion", "merge sort"};
 
 /**
- * menuRanking permite ver el ranking, ordenarlo y filtrarlo.
- * Trabaja sobre una "vista" (copia): los filtros no borran datos del ranking real.
+ * menuRanking permite ver, ordenar y filtrar el ranking.
+ *
+ * Trabaja sobre una "vista" (copia): los filtros no borran datos del
+ * ranking real.
+ *
+ * @param RANKING& ranking: ranking que se consulta
+ * @return
  */
 void menuRanking(RANKING& ranking){
     RANKING vista = ranking; // El ranking ya está ordenado por puntos
@@ -136,11 +165,8 @@ void menuRanking(RANKING& ranking){
         else if(op == 1){
             int c = pedirCriterio();
             if(c == 0){ info = "Criterio no válido."; continue; }
-            int a = pedirAlgoritmo();
-            if(a == 0){ info = "Algoritmo no válido."; continue; }
-            vista.ordenar((CRITERIO)c, (ALGORITMO)a);
-            info = string("Ordenado por ") + NOMBRES_CRITERIO[c] + " con " + NOMBRES_ALGORITMO[a] +
-                   " (" + to_string(vista.getComparaciones()) + " comparaciones).";
+            vista.ordenar((CRITERIO)c);
+            info = string("Ordenado por ") + NOMBRES_CRITERIO[c] + " con merge sort ("  + to_string(vista.getComparaciones()) + " comparaciones).";
         }
         else if(op == 2){
             int min = leerEntero("  Puntos minimos: ");
@@ -175,11 +201,20 @@ void menuRanking(RANKING& ranking){
     }
 }
 
+/**
+ * main es la función principal del programa.
+ *
+ * Carga el ranking y muestra el menú principal hasta que el usuario
+ * decida salir.
+ *
+ * @param
+ * @return int 0 al terminar el programa
+ */
 int main(){
     srand(time(nullptr));
     RANKING ranking;
     int cargados = ranking.cargar(ARCHIVO);
-    ranking.ordenar(POR_PUNTOS, MERGE); // Se ordena una sola vez; después se inserta en su lugar
+    ranking.ordenar(POR_PUNTOS); // Se ordena una sola vez; después se inserta en su lugar
 
     while(true){
         limpiarPantalla();

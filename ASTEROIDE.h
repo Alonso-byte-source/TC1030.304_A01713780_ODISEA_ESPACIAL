@@ -27,25 +27,50 @@ class ASTEROIDE : public ENTIDAD{
 };
 
 /**
- * Constructor
+ * Constructor de la clase ASTEROIDE.
  *
- * @param x1 posición inicial en x, y1 posición inicial en y
+ * Crea un ASTEROIDE en la posición indicada usando el constructor de
+ * la clase madre ENTIDAD.
+ *
+ * @param int x1: posición inicial en x
+ * @param int y1: posición inicial en y
+ * @return
  */
 ASTEROIDE::ASTEROIDE(int x1, int y1): ENTIDAD(x1, y1) {}
 
-/** pintar imprime el ASTEROIDE en consola. */
+/**
+ * pintar imprime el ASTEROIDE en consola.
+ *
+ * Coloca el cursor en las coordenadas del ASTEROIDE e imprime el
+ * carácter que lo representa.
+ *
+ * @param
+ * @return
+ */
 void ASTEROIDE::pintar(){
     gotoxy(x, y); printf("O");
 }
 
-/** borrar imprime un espacio en las coordenadas del ASTEROIDE. */
+/**
+ * borrar borra el ASTEROIDE de la consola.
+ *
+ * Esta función imprime un espacio en las coordenadas del ASTEROIDE.
+ *
+ * @param
+ * @return
+ */
 void ASTEROIDE::borrar(){
     gotoxy(x, y); printf(" ");
 }
 
 /**
- * mover baja el ASTEROIDE una posición; si sale de la pantalla lo
- * reposiciona arriba en una x aleatoria.
+ * mover baja el ASTEROIDE una posición.
+ *
+ * Si el ASTEROIDE sale de la pantalla, lo reposiciona arriba en una
+ * x aleatoria.
+ *
+ * @param
+ * @return
  */
 void ASTEROIDE::mover(){
     borrar();
@@ -58,8 +83,12 @@ void ASTEROIDE::mover(){
 }
 
 /**
- * choque verifica si el ASTEROIDE coincide con la NAVE. Si es así, la
- * NAVE recibe daño y el asteroide reaparece arriba.
+ * choque verifica si el ASTEROIDE coincide con la NAVE.
+ *
+ * Si coinciden, la NAVE recibe daño y el asteroide reaparece arriba.
+ *
+ * @param NAVE& N: nave contra la que se revisa la colisión
+ * @return
  */
 void ASTEROIDE::choque(NAVE& N){
     if(x >= N.getX() && x < N.getX() + NAVE::ANCHO &&

@@ -45,17 +45,27 @@ class ENEMIGO : public ENTIDAD{
 };
 
 /**
- * Constructor
+ * Constructor de la clase ENEMIGO.
  *
- * @param x1 posición inicial en x, y1 posición inicial en y,
- * vida1 vidas del enemigo, vivo1 estado del enemigo
+ * Inicializa la posición, las vidas y el estado del enemigo. El objetivo
+ * empieza en nulo.
+ *
+ * @param int x1: posición inicial en x
+ * @param int y1: posición inicial en y
+ * @param int vida1: vidas del enemigo
+ * @param bool vivo1: estado del enemigo
+ * @return
  */
 ENEMIGO::ENEMIGO(int x1, int y1, int vida1, bool vivo1)
     : ENTIDAD(x1, y1), vida(vida1), vidaMax(vida1), cooldown(0), xIni(x1), yIni(y1), disparando(false), vivo(vivo1), objetivo(nullptr) {}
 
 /**
- * mover mueve el ENEMIGO hacia la posición en x de la NAVE. Al alinearse,
- * entra en modo "disparando" durante 30 frames (cooldown).
+ * mover mueve el ENEMIGO hacia la posición en x de la NAVE.
+ *
+ * Al alinearse, entra en modo "disparando" durante 30 frames (cooldown).
+ *
+ * @param
+ * @return
  */
 void ENEMIGO::mover(){
     if(!objetivo) return;

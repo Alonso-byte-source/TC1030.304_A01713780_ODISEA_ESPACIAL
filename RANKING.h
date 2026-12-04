@@ -7,8 +7,7 @@
  * La clase RANKING guarda los REGISTRO de las partidas en una lista
  * doblemente enlazada propia (LISTA<REGISTRO>) y concentra las operaciones:
  *   - Cargar y guardar la información en un archivo CSV.
- *   - Ordenar por distintos atributos con los algoritmos de LISTA
- *     (burbuja, inserción y merge sort).
+ *   - Ordenar por distintos atributos con el algoritmo merge sort de LISTA
  *   - Mantener el ranking ordenado por puntos: cada partida nueva se inserta
  *     en su lugar (insertarOrdenado), así el primero siempre es el récord.
  *   - Filtrar (puntos mínimos, nombre de jugador, top N) y desplegar tablas.
@@ -18,113 +17,171 @@
 #define RANKING_H
 
 #include <string>
+#include <vector>
 #include <fstream>
 #include <sstream>
-#include <vector>
 #include <cctype>
 #include <cstdlib>
-#include "LISTA.h"
+#include "DLIST.h"
+#include "SORTS.h"
 #include "REGISTRO.h"
 
 using namespace std;
 
 // Atributo por el cual se ordena
 enum CRITERIO { POR_PUNTOS = 1, POR_NOMBRE, POR_ASTEROIDES, POR_ENEMIGOS, POR_DURACION };
-// Algoritmo de ordenamiento a utilizar
-enum ALGORITMO { BURBUJA = 1, INSERCION, MERGE };
 
-class RANKING{
+class RANKING {
     private:
-        LISTA<REGISTRO> registros;
-        long comparaciones; // Cuenta las comparaciones del último ordenamiento
+	    DList<REGISTRO> registros;
+	    long comparaciones; // Comparaciones que hizo el último ordenamiento
 
-        string minusculas(string s) const;
-        bool antes(const REGISTRO&, const REGISTRO&, CRITERIO);
+	    static string minusculas(string);
+	    // Funciones de comparación: true si a debe ir antes que b
+	    static bool antesPuntos(const REGISTRO&, const REGISTRO&);
+	    static bool antesNombre(const REGISTRO&, const REGISTRO&);
+	    static bool antesAsteroides(const REGISTRO&, const REGISTRO&);
+	    static bool antesEnemigos(const REGISTRO&, const REGISTRO&);
+	    static bool antesDuracion(const REGISTRO&, const REGISTRO&);
     public:
-        RANKING();
-        // Carga y guardado
-        int cargar(const string&);
-        bool guardar(const string&) const;
-        bool anexar(const REGISTRO&, const string&) const;
-        void agregar(const REGISTRO&);
-        // Ordenamiento
-        void ordenar(CRITERIO, ALGORITMO);
-        int insertarOrdenado(const REGISTRO&);
-        bool primero(string&, int&) const;
-        // Filtros y despliegue
-        RANKING filtrarPorPuntos(int) const;
-        RANKING filtrarPorNombre(const string&) const;
-        RANKING top(int) const;
-        void mostrar() const;
-        // Utilidades
-        int tamanio() const;
-        long getComparaciones() const;
-        void generarPrueba(int);
+	    RANKING();
+	    // Carga y guardado
+	    int cargar(const string&);
+	    bool guardar(const string&);
+	    bool anexar(const REGISTRO&, const string&) const;
+	    void agregar(const REGISTRO&);
+	    // Ordenamiento
+	    void ordenar(CRITERIO);
+	    int insertarOrdenado(const REGISTRO&);
+	    bool primero(string&, int&) const;
+	    // Filtros y despliegue
+	    RANKING filtrarPorPuntos(int);
+	    RANKING filtrarPorNombre(const string&);
+	    RANKING top(int);
+	    void mostrar();
+	    // Utilidades
+	    int tamanio() const;
+	    long getComparaciones() const;
+	    void generarPrueba(int);
 };
 
+/**
+ * Constructor de la clase RANKING.
+ *
+ * Crea un ranking vacío con el contador de comparaciones en cero.
+ *
+ * @param
+ * @return
+ */
 RANKING::RANKING() : comparaciones(0) {}
 
-int RANKING::tamanio() const { return registros.tamanio(); }
-long RANKING::getComparaciones() const { return comparaciones; }
-
-/** agregar añade un registro al final (sin ordenar). */
-void RANKING::agregar(const REGISTRO& r){
-    registros.agregar(r);
+/**
+ * tamanio regresa la cantidad de registros.
+ *
+ * Entrega el tamaño de la lista de registros.
+ *
+ * @param
+ * @return int cantidad de registros
+ */
+int RANKING::tamanio() const{ 
+    return registros.length(); 
 }
-
-/* ===================== CARGA Y GUARDADO ===================== */
 
 /**
- * cargar lee el archivo CSV y crea un REGISTRO por cada línea válida.
- * Si el archivo no existe, el ranking queda vacío (no es un error).
- * Las líneas con formato incorrecto se ignoran. Los registros quedan en el
- * orden del archivo: llama a ordenar() después si los necesitas ordenados.
+ * getComparaciones regresa las comparaciones realizadas.
  *
- * @return cantidad de registros cargados
+ * Corresponde al último ordenamiento hecho.
+ *
+ * @param
+ * @return long cantidad de comparaciones
  */
-int RANKING::cargar(const string& archivo){
-    registros.limpiar();
-    ifstream in(archivo);
-    if(!in.is_open()) return 0;
-
-    string linea;
-    while(getline(in, linea)){
-        if(!linea.empty() && linea[linea.size()-1] == '\r') linea.erase(linea.size()-1); // CSV hecho en Windows
-        if(linea.empty()) continue;
-
-        // Separa la línea por comas
-        vector<string> campos;
-        stringstream ss(linea);
-        string campo;
-        while(getline(ss, campo, ',')) campos.push_back(campo);
-        if(campos.size() != 5) continue;
-
-        try{
-            int p = stoi(campos[1]);
-            int a = stoi(campos[2]);
-            int e = stoi(campos[3]);
-            int d = stoi(campos[4]);
-            if(p < 0 || a < 0 || e < 0 || d < 0) continue;
-            registros.agregar(REGISTRO(campos[0], p, a, e, d));
-        }
-        catch(...){
-            continue; // Alguno de los campos numéricos no era un número
-        }
-    }
-    return registros.tamanio();
+long RANKING::getComparaciones() const{ 
+    return comparaciones; 
 }
 
-/** guardar reescribe el archivo completo con todos los registros. */
-bool RANKING::guardar(const string& archivo) const{
-    ofstream out(archivo);
-    if(!out.is_open()) return false;
-    for(auto it = registros.begin(); it != registros.end(); ++it){
-        out << it->aCSV() << "\n";
-    }
-    return true;
+/**
+ * agregar añade un registro al final.
+ *
+ * El registro se agrega sin ordenar.
+ *
+ * @param const REGISTRO& r: registro a agregar
+ * @return
+ */
+void RANKING::agregar(const REGISTRO& r){
+    registros.add(r);
 }
 
-/** anexar agrega UN registro al final del archivo (sin reescribirlo). */
+//CARGA Y GUARDADO 
+
+/**
+ * cargar lee el archivo CSV.
+ *
+ * Crea un REGISTRO por cada línea válida. Si el archivo no existe, el
+ * ranking queda vacío (no es un error). Las líneas con formato incorrecto
+ * se ignoran. Los registros quedan en el orden del archivo: llama a
+ * ordenar() después si los necesitas ordenados.
+ *
+ * @param const string& archivo: nombre del archivo a leer
+ * @return int cantidad de registros cargados
+ */
+int RANKING::cargar(const string &archivo) {
+	ifstream in(archivo.c_str());
+	string linea, campo;
+	vector<string> campos;
+	int p, a, e, d;
+
+	registros.clear();
+	if (!in.is_open()) return 0;
+
+	while (getline(in, linea)) {
+		if (!linea.empty() && linea[linea.size()-1] == '\r') linea.erase(linea.size()-1); // CSV hecho en Windows
+		if (linea.empty()) continue;
+
+		// Separa la línea por comas
+		campos.clear();
+		stringstream ss(linea);
+		while (getline(ss, campo, ',')) campos.push_back(campo);
+		if (campos.size() != 5) continue;
+
+		// Los cuatro campos numéricos deben ser números válidos
+		if (!aEntero(campos[1], p) || !aEntero(campos[2], a) ||
+		   !aEntero(campos[3], e) || !aEntero(campos[4], d)) continue;
+		if (p < 0 || a < 0 || e < 0 || d < 0) continue;
+
+		registros.add(REGISTRO(campos[0], p, a, e, d));
+	}
+	return registros.length();
+}
+
+/**
+ * guardar reescribe el archivo completo.
+ *
+ * Escribe todos los registros del ranking en formato CSV.
+ *
+ * @param const string& archivo: nombre del archivo a escribir
+ * @return bool false si no se pudo abrir el archivo, true en caso contrario
+ */
+bool RANKING::guardar(const string &archivo) {
+	ofstream out(archivo.c_str());
+	DListIterator<REGISTRO> itr(&registros);
+
+	if (!out.is_open()) return false;
+	while (!itr.end()) {
+		out << itr().aCSV() << "\n";
+		++itr;
+	}
+	return true;
+}
+
+/**
+ * anexar agrega un registro al final del archivo.
+ *
+ * Escribe UN registro sin reescribir el resto del archivo.
+ *
+ * @param const REGISTRO& r: registro a guardar
+ * @param const string& archivo: nombre del archivo
+ * @return bool false si no se pudo abrir el archivo, true en caso contrario
+ */
 bool RANKING::anexar(const REGISTRO& r, const string& archivo) const{
     ofstream out(archivo, ios::app);
     if(!out.is_open()) return false;
@@ -132,128 +189,279 @@ bool RANKING::anexar(const REGISTRO& r, const string& archivo) const{
     return true;
 }
 
-/* ===================== ORDENAMIENTO ===================== */
-
-string RANKING::minusculas(string s) const{
-    for(size_t i = 0; i < s.size(); i++) s[i] = (char)tolower((unsigned char)s[i]);
-    return s;
-}
+// ORDENAMIENTO
 
 /**
- * antes decide si el registro a debe ir ANTES que b según el criterio.
- * Es la única función que conoce los criterios: la lista y sus algoritmos
- * solo reciben este comparador. Números: de mayor a menor. Nombre: A-Z sin
- * distinguir mayúsculas. Es estricta (empate = false), así los empates
- * conservan su orden original (ordenamiento estable).
- */
-bool RANKING::antes(const REGISTRO& a, const REGISTRO& b, CRITERIO c){
-    comparaciones++;
-    switch(c){
-        case POR_PUNTOS:    return a.getPuntos()    > b.getPuntos();
-        case POR_NOMBRE:    return minusculas(a.getNombre()) < minusculas(b.getNombre());
-        case POR_ASTEROIDES:return a.getAsteroides()> b.getAsteroides();
-        case POR_ENEMIGOS:  return a.getEnemigos()  > b.getEnemigos();
-        case POR_DURACION:  return a.getDuracion()  > b.getDuracion();
-    }
-    return false;
-}
-
-/**
- * ordenar ordena el ranking por el criterio y algoritmo elegidos.
- * Reinicia el contador de comparaciones para poder comparar algoritmos.
- */
-void RANKING::ordenar(CRITERIO c, ALGORITMO alg){
-    comparaciones = 0;
-    auto cmp = [this, c](const REGISTRO& a, const REGISTRO& b){ return antes(a, b, c); };
-    switch(alg){
-        case BURBUJA:   registros.ordenarBurbuja(cmp);   break;
-        case INSERCION: registros.ordenarInsercion(cmp); break;
-        case MERGE:     registros.ordenarMerge(cmp);     break;
-    }
-}
-
-/**
- * insertarOrdenado mete un registro en su lugar dentro de un ranking que YA
- * está ordenado por puntos. No reordena todo: solo busca el hueco.
+ * minusculas convierte un texto a minúsculas.
  *
- * @return posición en el ranking (1 = primer lugar)
+ * Se usa para comparar nombres sin distinguir mayúsculas.
+ *
+ * @param string s: texto a convertir
+ * @return string texto en minúsculas
  */
-int RANKING::insertarOrdenado(const REGISTRO& r){
-    comparaciones = 0;
-    auto cmp = [this](const REGISTRO& a, const REGISTRO& b){ return antes(a, b, POR_PUNTOS); };
-    return registros.insertarOrdenado(r, cmp) + 1;
+string RANKING::minusculas(string s) {
+	for (size_t i = 0; i < s.size(); i++) {
+		s[i] = (char)tolower((unsigned char)s[i]);
+	}
+	return s;
 }
 
 /**
- * primero entrega el nombre y los puntos del primer registro. Si el ranking
- * está ordenado por puntos, es el récord actual.
+ * antesPuntos compara dos registros por puntos.
  *
- * @return false si el ranking está vacío
+ * De mayor a menor. La comparación es estricta (si son iguales
+ * regresa false), así los empates conservan su orden original.
+ *
+ * @param const REGISTRO& a: primer registro
+ * @param const REGISTRO& b: segundo registro
+ * @return bool true si a debe ir antes que b
  */
-bool RANKING::primero(string& nombre, int& puntos) const{
-    if(registros.vacia()) return false;
-    nombre = registros.primero().getNombre();
-    puntos = registros.primero().getPuntos();
-    return true;
+bool RANKING::antesPuntos(const REGISTRO &a, const REGISTRO &b) {
+	return a.getPuntos() > b.getPuntos();
 }
 
-/* ===================== FILTROS ===================== */
-
-/** filtrarPorPuntos regresa un RANKING nuevo solo con las partidas de min puntos o más. */
-RANKING RANKING::filtrarPorPuntos(int min) const{
-    RANKING r;
-    for(auto it = registros.begin(); it != registros.end(); ++it){
-        if(it->getPuntos() >= min) r.agregar(*it);
-    }
-    return r;
+/**
+ * antesNombre compara dos registros por nombre.
+ *
+ * De la A a la Z, sin distinguir mayúsculas. La comparación es estricta (si son iguales
+ * regresa false), así los empates conservan su orden original.
+ *
+ * @param const REGISTRO& a: primer registro
+ * @param const REGISTRO& b: segundo registro
+ * @return bool true si a debe ir antes que b
+ */
+bool RANKING::antesNombre(const REGISTRO &a, const REGISTRO &b) {
+	return minusculas(a.getNombre()) < minusculas(b.getNombre());
 }
 
-/** filtrarPorNombre regresa las partidas cuyo nombre contiene el texto (sin distinguir mayúsculas). */
-RANKING RANKING::filtrarPorNombre(const string& texto) const{
-    RANKING r;
-    string buscado = minusculas(texto);
-    for(auto it = registros.begin(); it != registros.end(); ++it){
-        if(minusculas(it->getNombre()).find(buscado) != string::npos){
-            r.agregar(*it);
-        }
-    }
-    return r;
+/**
+ * antesAsteroides compara dos registros por asteroides destruidos.
+ *
+ * De mayor a menor. La comparación es estricta (si son iguales
+ * regresa false), así los empates conservan su orden original.
+ *
+ * @param const REGISTRO& a: primer registro
+ * @param const REGISTRO& b: segundo registro
+ * @return bool true si a debe ir antes que b
+ */
+bool RANKING::antesAsteroides(const REGISTRO &a, const REGISTRO &b) {
+	return a.getAsteroides() > b.getAsteroides();
 }
 
-/** top regresa los primeros n registros en el orden actual. */
-RANKING RANKING::top(int n) const{
-    RANKING r;
-    int i = 0;
-    for(auto it = registros.begin(); it != registros.end() && i < n; ++it, ++i){
-        r.agregar(*it);
-    }
-    return r;
+/**
+ * antesEnemigos compara dos registros por enemigos derrotados.
+ *
+ * De mayor a menor. La comparación es estricta (si son iguales
+ * regresa false), así los empates conservan su orden original.
+ *
+ * @param const REGISTRO& a: primer registro
+ * @param const REGISTRO& b: segundo registro
+ * @return bool true si a debe ir antes que b
+ */
+bool RANKING::antesEnemigos(const REGISTRO &a, const REGISTRO &b) {
+	return a.getEnemigos() > b.getEnemigos();
 }
 
-/* ===================== DESPLIEGUE Y PRUEBAS ===================== */
-
-/** mostrar imprime la tabla completa. */
-void RANKING::mostrar() const{
-    if(registros.vacia()){
-        cout << "  (No hay registros que mostrar)\n";
-        return;
-    }
-    REGISTRO::encabezado();
-    int pos = 1;
-    for(auto it = registros.begin(); it != registros.end(); ++it){
-        it->mostrar(pos++);
-    }
+/**
+ * antesDuracion compara dos registros por duración.
+ *
+ * De mayor a menor. La comparación es estricta (si son iguales
+ * regresa false), así los empates conservan su orden original.
+ *
+ * @param const REGISTRO& a: primer registro
+ * @param const REGISTRO& b: segundo registro
+ * @return bool true si a debe ir antes que b
+ */
+bool RANKING::antesDuracion(const REGISTRO &a, const REGISTRO &b) {
+	return a.getDuracion() > b.getDuracion();
 }
 
-/** generarPrueba agrega n registros aleatorios (solo en memoria) para probar los algoritmos. */
-void RANKING::generarPrueba(int n){
-    const char* nombres[] = {"Luna", "Orion", "Nova", "Vega", "Atlas", "Zeta", "Kira", "Dante", "Mia", "Rex"};
-    for(int i = 0; i < n; i++){
-        int ast = rand() % 60;
-        int ene = rand() % 8;
-        int pts = ast * 5 + ene * 5;
-        registros.agregar(REGISTRO(nombres[rand() % 10], pts, ast, ene, 30 + rand() % 400));
-    }
+/**
+ * ordenar ordena el ranking por el criterio elegido.
+ *
+ * Usa merge sort (O(n log n)). Los registros de la lista se pasan a un
+ * vector, se ordenan con Sorts<REGISTRO> y se vuelven a guardar en la
+ * lista.
+ *
+ * @param CRITERIO c: atributo por el cual se ordena
+ * @return
+ */
+void RANKING::ordenar(CRITERIO c) {
+	Sorts<REGISTRO> sorts;
+	Sorts<REGISTRO>::Comparator antes;
+	vector<REGISTRO> v, ordenado;
+	DListIterator<REGISTRO> itr(&registros);
+
+	switch (c) {
+		case POR_NOMBRE:    antes = antesNombre;    break;
+		case POR_ASTEROIDES:antes = antesAsteroides;break;
+		case POR_ENEMIGOS:  antes = antesEnemigos;  break;
+		case POR_DURACION:  antes = antesDuracion;  break;
+		default:            antes = antesPuntos;    break;
+	}
+
+	while (!itr.end()) {
+		v.push_back(itr());
+		++itr;
+	}
+
+	ordenado = sorts.mergeSort(v, antes);
+	comparaciones = sorts.getComparisons();
+
+	registros.clear();
+	for (size_t i = 0; i < ordenado.size(); i++) {
+		registros.add(ordenado[i]);
+	}
+}
+
+/**
+ * insertarOrdenado mete un registro en su lugar.
+ *
+ * El ranking YA debe estar ordenado por puntos. No reordena todo: recorre
+ * la lista hasta encontrar el hueco y lo inserta ahí.
+ *
+ * @param const REGISTRO& r: registro a insertar
+ * @return int posición en el ranking (1 = primer lugar)
+ */
+int RANKING::insertarOrdenado(const REGISTRO &r) {
+	DListIterator<REGISTRO> itr(&registros);
+	int pos = 0;
+
+	while (!itr.end()) {
+		if (antesPuntos(r, itr())) break; // Aquí va el nuevo registro
+		++itr;
+		pos++;
+	}
+	registros.addBefore(itr, r); // Si el iterador llegó al final, lo agrega al final
+	return pos + 1;
+}
+
+/**
+ * primero entrega el nombre y los puntos del primer registro.
+ *
+ * Si el ranking está ordenado por puntos, es el récord actual.
+ *
+ * @param string& nombre: variable donde se guarda el nombre
+ * @param int& puntos: variable donde se guardan los puntos
+ * @return bool false si el ranking está vacío, true en caso contrario
+ */
+bool RANKING::primero(string &nombre, int &puntos) const {
+	if (registros.empty()) return false;
+	nombre = registros.getFirst().getNombre();
+	puntos = registros.getFirst().getPuntos();
+	return true;
+}
+
+// FILTROS
+
+/**
+ * filtrarPorPuntos filtra por puntos mínimos.
+ *
+ * Crea un RANKING nuevo solo con las partidas de min puntos o más.
+ *
+ * @param int min: puntos mínimos
+ * @return RANKING ranking filtrado
+ */
+RANKING RANKING::filtrarPorPuntos(int min) {
+	RANKING r;
+	DListIterator<REGISTRO> itr(&registros);
+
+	while (!itr.end()) {
+		if (itr().getPuntos() >= min) r.agregar(itr());
+		++itr;
+	}
+	return r;
+}
+
+/**
+ * filtrarPorNombre filtra por nombre de jugador.
+ *
+ * Busca las partidas cuyo nombre contiene el texto, sin distinguir
+ * mayúsculas.
+ *
+ * @param const string& texto: nombre o parte del nombre
+ * @return RANKING ranking filtrado
+ */
+RANKING RANKING::filtrarPorNombre(const string &texto) {
+	RANKING r;
+	DListIterator<REGISTRO> itr(&registros);
+	string buscado = minusculas(texto);
+
+	while (!itr.end()) {
+		if (minusculas(itr().getNombre()).find(buscado) != string::npos) {
+			r.agregar(itr());
+		}
+		++itr;
+	}
+	return r;
+}
+
+/**
+ * top regresa los primeros n registros.
+ *
+ * Toma los registros en el orden actual.
+ *
+ * @param int n: cantidad de registros
+ * @return RANKING ranking con los primeros n registros
+ */
+RANKING RANKING::top(int n) {
+	RANKING r;
+	DListIterator<REGISTRO> itr(&registros);
+	int i = 0;
+
+	while (!itr.end() && i < n) {
+		r.agregar(itr());
+		++itr;
+		i++;
+	}
+	return r;
+}
+
+// DESPLIEGUE Y PRUEBAS
+
+/**
+ * mostrar imprime la tabla completa.
+ *
+ * Si no hay registros, muestra un aviso.
+ *
+ * @param
+ * @return
+ */
+void RANKING::mostrar() {
+	DListIterator<REGISTRO> itr(&registros);
+	int pos = 1;
+
+	if (registros.empty()) {
+		cout << "  (No hay registros que mostrar)\n";
+		return;
+	}
+	REGISTRO::encabezado();
+	while (!itr.end()) {
+		itr().mostrar(pos);
+		++itr;
+		pos++;
+	}
+}
+
+/**
+ * generarPrueba agrega registros aleatorios.
+ *
+ * Los registros quedan solo en memoria y sirven para probar el
+ * ordenamiento.
+ *
+ * @param int n: cantidad de registros a generar
+ * @return
+ */
+void RANKING::generarPrueba(int n) {
+	const char *nombres[] = {"Luna", "Orion", "Nova", "Vega", "Atlas", "Zeta", "Kira", "Dante", "Mia", "Rex"};
+	int ast, ene, pts;
+
+	for (int i = 0; i < n; i++) {
+		ast = rand() % 60;
+		ene = rand() % 8;
+		pts = ast * 5 + ene * 5;
+		registros.add(REGISTRO(nombres[rand() % 10], pts, ast, ene, 30 + rand() % 400));
+	}
 }
 
 #endif

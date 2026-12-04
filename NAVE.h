@@ -41,10 +41,15 @@ class NAVE : public ENTIDAD{
 };
 
 /**
- * Constructor
+ * Constructor de la clase NAVE.
  *
- * @param x1 posición inicial en x, y1 posición inicial en y,
- * corazones1 corazones por vida, vida1 cantidad de vidas
+ * Inicializa la posición, los corazones y las vidas de la nave.
+ *
+ * @param int x1: posición inicial en x
+ * @param int y1: posición inicial en y
+ * @param int corazones1: corazones por vida
+ * @param int vida1: cantidad de vidas
+ * @return
  */
 NAVE::NAVE(int x1, int y1, int corazones1, int vida1): ENTIDAD(x1, y1), corazones(corazones1), vida(vida1), boton(' ') {}
 
@@ -120,7 +125,14 @@ void NAVE::borrar(){
     }
 }
 
-/** pintarSalud imprime las vidas y los corazones restantes. */
+/**
+ * pintarSalud imprime la salud de la NAVE.
+ *
+ * Muestra las vidas y los corazones restantes.
+ *
+ * @param
+ * @return
+ */
 void NAVE::pintarSalud(){
     gotoxy(50,2); printf("VIDAS %d", vida);
     gotoxy(64, 2); printf("SALUD");
