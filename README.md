@@ -19,9 +19,11 @@ El proyecto tiene como objetivo aplicar conceptos fundamentales de POO como:
 
 Y, en su versión final, también:
 
-- Estructuras de datos propias (lista doblemente enlazada genérica)
-- Algoritmos de ordenamiento (merge sort)
+- Plantillas (`template <class T>`) y una estructura de datos propia: lista doblemente enlazada con iterador
+- Manejo manual de punteros y memoria dinámica
+- Un algoritmo de ordenamiento propio (merge sort)
 - Persistencia de datos en archivos (carga, consulta y guardado)
+
 
 ---
 
@@ -53,7 +55,10 @@ Al terminar una partida, el programa pide el nombre del jugador, guarda el resul
 | `Enemigo` | Entidades hostiles con comportamiento propio; reaparecen en cada oleada |
 | `Console` | Funciones auxiliares de consola (posicionar el cursor, teclado, pausas), usadas por las demás clases |
 | `Juego` | Controla la lógica principal y el game loop, y lleva las estadísticas de la partida |
-| `Lista<T>` | **Nueva.** Lista doblemente enlazada genérica hecha a mano; incluye el algoritmo de ordenamiento |
+| `DList<T>` | **Nueva.** Lista doblemente enlazada genérica hecha a mano; con punteros |
+| `DLink<T>` | **Nueva.** Nodo de la lista: guarda un valor y apunta al nodo anterior y al siguiente|
+| `DListIterator<T>` | **Nueva.** Iterador para recorrer la lista, insertar y eliminar elementos durante el recorrido |
+| `Sorts<T>` | **Nueva.** Clase genérica con el algoritmo de ordenamiento merge sort |
 | `Registro` | **Nueva.** Guarda los datos de una partida terminada (nombre, puntos, asteroides, enemigos y duración) |
 | `Ranking` | **Nueva.** Guarda los registros en una `Lista<Registro>`; carga, guarda, ordena, filtra y despliega la información |
 
@@ -85,37 +90,66 @@ El diagrama completo está en [`UML_Odisea_Espacial.pdf`](UML_Odisea_Espacial.pd
 
 ## Estructura de datos y algoritmos
 
-### Lista doblemente enlazada (`Lista<T>`)
+### Lista doblemente enlazada (`DList<T>`)
 
-Cada nodo guarda un dato y apunta al nodo anterior y al siguiente. Se eligió porque el juego agrega y elimina elementos todo el tiempo (balas, asteroides, partidas del ranking):
+Cada nodo (`DLink<T>`) guarda un valor y dos punteros: uno al nodo anterior y otro al siguiente. La lista (`DList<T>`) conoce el primer nodo (`head`), el último (`tail`) y cuántos hay (`size`). Se eligió porque el juego agrega y elimina elementos todo el tiempo (balas, asteroides, partidas del ranking):
 
 - Eliminar un nodo es O(1) y se puede hacer mientras se recorre la lista.
 - Insertar en el lugar correcto de una lista ordenada no obliga a mover los demás datos.
-- Es una plantilla, así que la misma clase guarda `Registro`, `Bala*`, `Asteroide*` y `Entidad*`.
+- Es una plantilla (`template <class T>`), así que la misma clase guarda `Registro`, `Bala*`, `Asteroide*` y `Entidad*`.
+  
+La clase maneja su memoria por sí sola: constructor copia, `operator=` y destructor (`clear`). No se usan excepciones: las operaciones que pueden fallar (`addBefore`, `removeCurrent`) regresan `true` o `false`.
 
-Se usa en `Juego` (asteroides, balas del jugador, balas del enemigo y entidades) y en `Ranking` (registros).
+### Cómo se usa en `Juego`
+`Juego` tiene cuatro listas:
+```cpp
+DList<ASTEROIDE*> A;       // asteroides en pantalla
+DList<BALA*> B;            // balas del jugador
+DList<BALA*> BE;           // balas del enemigo
+DList<ENTIDAD*> entidades; // nave y enemigo (para pintarlos)
+```
+Cada lista guarda punteros a objetos creados con `new`. Al disparar se agrega una bala al final de la lista:
+```cpp
+B.add(new BALA(N.getX() + 2, N.getY() - 1, -1));
+```
+Para recorrer la lista se usa un `DListIterator`. Si hay que eliminar un elemento a mitad del recorrido, se hacen dos cosas distintas:
+```cpp
+DListIterator<BALA*> itB(&B);
+while(!itB.end()){
+    b = itB();
+    b->mover();
+    if(b->fuera()){
+        delete b;             // libera el objeto BALA
+        B.removeCurrent(itB); // quita el nodo; el iterador pasa al siguiente
+    }
+    else{
+        ++itB;
+    }
+}
+```
+| Qué se elimina | Quién lo hace | Cómo |
+| El objeto `Bala` | `Juego` | `delete b`|
+| El nodo que apuntaba a él | `DList` | `B.removeCurrent(itB)` |
 
-### Algoritmo de ordenamiento
+La lista `entidades` es una `DList<ENTIDAD*>`: cada `e->pintar()` ejecuta la versión de la clase real (nave o enemigo), que es el polimorfismo del proyecto guardado en una estructura propia.
+En `Ranking`, los registros de las partidas se guardan en una `DList<Registro>`.
 
-El ranking se ordena con **merge sort**. Divide la lista a la mitad de forma
-recursiva, ordena cada mitad y las mezcla. Se eligió por su menor complejidad:
-O(n log n) en todos los casos, frente a O(n²) de algoritmos más simples como
-burbuja o inserción.
+### Algoritmo de ordenamiento (`Sorts<T>`)
+
+El ranking se ordena con merge sort. Divide la lista a la mitad de forma recursiva, ordena cada mitad y las mezcla. Se eligió por su menor complejidad: O(n log n) en todos los casos, frente a O(n²) de algoritmos más simples como burbuja o inserción.
 
 | Algoritmo | Complejidad |
 |---|---|
-| Burbuja | O(n²) |
-| Inserción | O(n²) |
+| Burbuja / Inserción (descartados) | O(n²) |
 | Merge sort | O(n log n) |
 
-Además, merge sort se adapta bien a una lista enlazada: mezcla las mitades
-reenlazando nodos, sin memoria extra para los datos y sin acceso por índice.
-Es estable (los empates conservan su orden original), y el menú muestra cuántas
-comparaciones hizo el último ordenamiento.
+`Sorts<T>` es una clase genérica que trabaja con `vector<T>` y ofrece dos versiones de `mergeSort`:
 
-El algoritmo recibe un comparador, por lo que la lista no conoce el criterio de
-orden. La función `Ranking::antes` decide cómo se compara según el atributo elegido.
+- `mergeSort(v)`: ordena usando el operador `<` de `T`.
+- `mergeSort(v, antes)`: recibe un puntero a una función de comparación `antes(a, b)`, que regresa `true` si `a` debe ir antes que `b`. Así el mismo algoritmo ordena por cualquier atributo.
 
+`Ranking` define una función de comparación por cada atributo (`antesPuntos`, `antesNombre`, `antesAsteroides`, `antesEnemigos` y `antesDuracion`). Para ordenar, copia los registros de la lista a un `vector`, los ordena con `Sorts<Registro>` y reconstruye la lista.
+El ordenamiento es estable: los empates conservan su orden original. Además, `Sorts` cuenta cuántas comparaciones hizo, y el menú del ranking las muestra.
 
 ### Dónde se usa el ordenamiento
 
@@ -173,7 +207,8 @@ Se elige la opción escribiendo su número y presionando **Enter**.
 | `JUEGO.h` | Clase `Juego` (game loop, colisiones, estadísticas) |
 | `ENTIDAD.h`, `NAVE.h`, `ASTEROIDE.h`, `BALA.h`, `ENEMIGO.h` | Jerarquía de objetos del juego |
 | `CONSOLE.h` | Funciones auxiliares de consola (Windows y Linux/Mac) |
-| `LISTA.h` | Lista doblemente enlazada y algoritmos de ordenamiento |
+| `DList.h` | Lista doblemente enlazada y algoritmos de ordenamiento |
+| `SORTS.h` | `Sorts<T>` con el algoritmo merge sort |
 | `REGISTRO.h` | Datos de una partida |
 | `RANKING.h` | Carga, guardado, ordenamiento, filtros y despliegue |
 | `ranking.csv` | Datos del ranking (se crea o se actualiza al jugar) |
