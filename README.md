@@ -20,7 +20,7 @@ El proyecto tiene como objetivo aplicar conceptos fundamentales de POO como:
 Y, en su versión final, también:
 
 - Estructuras de datos propias (lista doblemente enlazada genérica)
-- Algoritmos de ordenamiento (burbuja, inserción y merge sort)
+- Algoritmos de ordenamiento (merge sort)
 - Persistencia de datos en archivos (carga, consulta y guardado)
 
 ---
@@ -53,7 +53,7 @@ Al terminar una partida, el programa pide el nombre del jugador, guarda el resul
 | `Enemigo` | Entidades hostiles con comportamiento propio; reaparecen en cada oleada |
 | `Console` | Funciones auxiliares de consola (posicionar el cursor, teclado, pausas), usadas por las demás clases |
 | `Juego` | Controla la lógica principal y el game loop, y lleva las estadísticas de la partida |
-| `Lista<T>` | **Nueva.** Lista doblemente enlazada genérica hecha a mano; incluye los algoritmos de ordenamiento |
+| `Lista<T>` | **Nueva.** Lista doblemente enlazada genérica hecha a mano; incluye el algoritmo de ordenamiento |
 | `Registro` | **Nueva.** Guarda los datos de una partida terminada (nombre, puntos, asteroides, enemigos y duración) |
 | `Ranking` | **Nueva.** Guarda los registros en una `Lista<Registro>`; carga, guarda, ordena, filtra y despliega la información |
 
@@ -77,7 +77,7 @@ El diagrama completo está en [`UML_Odisea_Espacial.pdf`](UML_Odisea_Espacial.pd
 - Récord en pantalla durante la partida, con aviso `** NUEVO RECORD! **` al superarlo
 - Posición final y Top 5 al terminar la partida
 - Menú principal (jugar, ver ranking, salir)
-- Ordenamiento del ranking por puntos, nombre, asteroides, enemigos o duración, eligiendo el algoritmo
+- Ordenamiento del ranking por puntos, nombre, asteroides, enemigos o duración, usando merge sort
 - Filtros por puntos mínimos, por nombre de jugador y top N
 - Datos de prueba generados en memoria para comparar los algoritmos
 
@@ -95,17 +95,27 @@ Cada nodo guarda un dato y apunta al nodo anterior y al siguiente. Se eligió po
 
 Se usa en `Juego` (asteroides, balas del jugador, balas del enemigo y entidades) y en `Ranking` (registros).
 
-### Algoritmos de ordenamiento
+### Algoritmo de ordenamiento
 
-Los tres están implementados dentro de `Lista<T>` y reciben un comparador, por lo que la lista no conoce el criterio de orden. La función `Ranking::antes` es la que decide cómo se compara según el atributo elegido.
+El ranking se ordena con **merge sort**. Divide la lista a la mitad de forma
+recursiva, ordena cada mitad y las mezcla. Se eligió por su menor complejidad:
+O(n log n) en todos los casos, frente a O(n²) de algoritmos más simples como
+burbuja o inserción.
 
-| Algoritmo | Complejidad | Comparaciones con 2000 registros de prueba |
-|---|---|---|
-| Burbuja | O(n²) | ≈ 2,000,000 |
-| Inserción | O(n²) | ≈ 1,000,000 |
-| Merge sort | O(n log n) | ≈ 19,000 |
+| Algoritmo | Complejidad |
+|---|---|
+| Burbuja | O(n²) |
+| Inserción | O(n²) |
+| Merge sort | O(n log n) |
 
-Los tres son estables: los empates conservan su orden original. El menú muestra cuántas comparaciones hizo el último ordenamiento.
+Además, merge sort se adapta bien a una lista enlazada: mezcla las mitades
+reenlazando nodos, sin memoria extra para los datos y sin acceso por índice.
+Es estable (los empates conservan su orden original), y el menú muestra cuántas
+comparaciones hizo el último ordenamiento.
+
+El algoritmo recibe un comparador, por lo que la lista no conoce el criterio de
+orden. La función `Ranking::antes` decide cómo se compara según el atributo elegido.
+
 
 ### Dónde se usa el ordenamiento
 
